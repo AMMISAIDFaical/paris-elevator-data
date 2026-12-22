@@ -1,0 +1,52 @@
+name: Pull raw data
+
+on:
+  schedule:
+    # Every hour at minute 17 (UTC). The source refreshes about hourly.
+    # GitHub may delay scheduled runs by a few minutes at busy times.
+    - cron: "17 * * * *"
+  workflow_dispatch: {}   # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write         # needed to commit the new data back to the repo
+
+concurrency:
+  group: pull-data
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install (runtime deps only)
+        run: uv sync --locked --no-default-groups
+
+      - name: Pull + version + retention
+        run: uv run --no-sync paris-elev-pull
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add data/raw
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"; exit 0
+          fi
+          if git diff --cached --name-only --diff-filter=A | grep -q '\.csv\.gz$'; then
+            msg="data: new version $(date -u +%Y%m%dT%H%M%SZ)"
+          else
+            msg="data: unchanged, last_seen $(date -u +%Y%m%dT%H%M%SZ)"
+          fi
+          git commit -m "$msg"
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep 5
+          done
+          exit 1
