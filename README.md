@@ -23,6 +23,19 @@ uv run paris-elev-pull --no-prune             # same, without retention
 ./scripts/pull_raw.sh                         # cron-friendly wrapper
 ```
 
+## Use without cloning
+
+- **Python package**: download the `.whl` from the latest
+  [Release](https://github.com/AMMISAIDFaical/paris-elevator-data/releases), then
+  `pip install paris_elev-*.whl && paris-elev-pull`.
+- **Docker** ([package](https://github.com/AMMISAIDFaical/paris-elevator-data/pkgs/container/paris-elevator-data)):
+  `docker run --rm -v "$PWD/data:/data" ghcr.io/ammisaidfaical/paris-elevator-data`
+- **Data only**: each Release also has a `raw-data-vX.Y.Z.tar.gz` snapshot of `data/raw/`.
+
+To publish a new release: bump `version` in `pyproject.toml`, commit, then
+`git tag vX.Y.Z && git push origin vX.Y.Z`. `.github/workflows/release.yml` runs the tests,
+builds the package and the Docker image, and publishes both.
+
 ## Automatic pulls (GitHub Actions)
 
 `.github/workflows/pull-data.yml` runs on GitHub every hour (minute 17, UTC): it pulls,
