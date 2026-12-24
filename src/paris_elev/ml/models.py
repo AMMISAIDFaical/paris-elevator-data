@@ -32,7 +32,6 @@ class ColumnClassifier(ClassifierMixin, BaseEstimator):
 
     def fit(self, X, y=None):
         self.classes_ = np.array([0, 1])
-        self.feature_names_in_ = np.asarray(X.columns, dtype=object)
         return self
 
     def predict_proba(self, X):

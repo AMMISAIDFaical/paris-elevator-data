@@ -8,8 +8,6 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("PARIS_ELEV_DATA_DIR", PROJECT_ROOT / "data"))
 RAW_DIR = DATA_DIR / "raw"
-INTERIM_DIR = DATA_DIR / "interim"
-PROCESSED_DIR = DATA_DIR / "processed"
 
 # Opendatasoft Explore API v2.1 (opendata.paris.fr)
 API_BASE_URL = "https://opendata.paris.fr/api/explore/v2.1"

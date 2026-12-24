@@ -45,28 +45,12 @@ def fetch_metadata(dataset_id: str = config.DATASET_ID) -> dict[str, Any]:
     return _get(dataset_url(dataset_id)).json()
 
 
-def download_csv(
-    dest: Path,
-    dataset_id: str = config.DATASET_ID,
-    *,
-    delimiter: str = ";",
-    where: str | None = None,
-) -> int:
-    """Stream the full CSV export of a dataset to `dest`. Returns bytes written.
+def download_csv(dest: Path, dataset_id: str = config.DATASET_ID) -> None:
+    """Stream the full CSV export (';'-separated) of a dataset to `dest`.
 
     The export endpoint returns all records (no 100-row pagination limit).
     """
-    params: dict[str, Any] = {"delimiter": delimiter}
-    if where:
-        params["where"] = where
     url = f"{dataset_url(dataset_id)}/exports/csv"
-
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
-    written = 0
-    with _get(url, params=params, stream=True) as resp, tmp.open("wb") as fh:
+    with _get(url, params={"delimiter": ";"}, stream=True) as resp, dest.open("wb") as fh:
         for chunk in resp.iter_content(chunk_size=1 << 16):
             fh.write(chunk)
-            written += len(chunk)
-    tmp.replace(dest)  # atomic: no half-written CSV left behind on failure
-    return written

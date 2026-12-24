@@ -20,7 +20,6 @@ uv sync
 ```bash
 uv run paris-elev-pull                        # pull + store a new version (if changed) + apply retention
 uv run paris-elev-pull --no-prune             # same, without retention
-./scripts/pull_raw.sh                         # cron-friendly wrapper
 ```
 
 ## Use without cloning
@@ -57,7 +56,7 @@ data/raw/ascenseurs-escalators-tele-surveillance-temps-reel/
   SHA-256 of its content (insensitive to row order). Each entry records `first_seen_utc`,
   `last_seen_utc`, `times_seen`, `rows`, `parent` (previous version) and source metadata.
 - **Dedup**: a pull identical to the latest version writes no file, it only updates
-  `last_seen_utc`. The source refreshes about hourly, so most 15-min pulls cost nothing.
+  `last_seen_utc`. The source refreshes about hourly, so extra pulls cost nothing.
 - **Compression**: gzip, about 5x smaller. pandas reads `.csv.gz` directly.
 
 ```bash
@@ -154,9 +153,7 @@ src/paris_elev/
   timeseries.py              equipment x hour panel, stale-record cleaning, outages
   ml/                        tasks, features, split, models, metrics, training, registry
 api/                      Flask API: app.py (endpoints), service.py (models + data)
-scripts/pull_raw.sh       wrapper for cron
 data/raw/                 versioned raw data, committed hourly
-data/{interim,processed}/ derived data, git-ignored
 notebooks/                exploration (open in VS Code, select the .venv kernel)
 tests/
 ```

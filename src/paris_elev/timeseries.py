@@ -24,11 +24,11 @@ UP = "En fonctionnement"
 MONITORED = "Télé-surveillé"
 
 KEEP_COLS = ["identifiant", "type_equipement", "arrondissement", "adresse",
-             "equipement", "coordonnees_geograhiques", "statut", "timestamp"]
+             "statut", "timestamp"]
 
 
-def load_snapshots(store: VersionedStore, monitored_only: bool = True) -> pd.DataFrame:
-    """All live versions stacked, with ``snapshot_utc`` = when that state was first seen.
+def load_snapshots(store: VersionedStore) -> pd.DataFrame:
+    """Monitored equipment of all live versions, with ``snapshot_utc`` = when that state was first seen.
 
     A version seen several times (unchanged pulls) also appears at its
     ``last_seen_utc`` so the panel knows the state was still valid then.
@@ -36,15 +36,12 @@ def load_snapshots(store: VersionedStore, monitored_only: bool = True) -> pd.Dat
     frames = []
     for v in store.versions():
         df = pd.read_csv(store.path_of(v), sep=";", encoding="utf-8-sig", dtype=str)
-        df = df[KEEP_COLS + ["equipement_telesurveille"]]
+        df = df.loc[df["equipement_telesurveille"] == MONITORED, KEEP_COLS]
         seen = {v["first_seen_utc"], v["last_seen_utc"]}
         for t in seen:
-            frames.append(df.assign(snapshot_utc=pd.Timestamp(t), version=v["version"]))
+            frames.append(df.assign(snapshot_utc=pd.Timestamp(t)))
     raw = pd.concat(frames, ignore_index=True)
 
-    if monitored_only:
-        raw = raw[raw["equipement_telesurveille"] == MONITORED]
-    raw = raw.drop(columns="equipement_telesurveille")
     raw = raw.drop_duplicates(["identifiant", "snapshot_utc"], keep="first")
 
     raw["timestamp"] = pd.to_datetime(raw["timestamp"], utc=True, errors="coerce")
@@ -76,8 +73,7 @@ def to_hourly(clean: pd.DataFrame) -> pd.DataFrame:
     df = clean.assign(hour=clean["snapshot_utc"].dt.floor("h"))
     df = df.sort_values("snapshot_utc").groupby(["identifiant", "hour"]).last().reset_index()
     hours = pd.date_range(df["hour"].min(), df["hour"].max(), freq="h")
-    static = ["type_equipement", "arrondissement", "adresse", "equipement",
-              "coordonnees_geograhiques"]
+    static = ["type_equipement", "arrondissement", "adresse"]
     out = []
     for eq, g in df.groupby("identifiant"):
         g = g.set_index("hour").reindex(hours)
@@ -120,6 +116,5 @@ def outages(hourly: pd.DataFrame) -> pd.DataFrame:
                 "hours": (end - start) / pd.Timedelta(hours=1),
                 "left_censored": start == first,
                 "right_censored": s["hour"].iloc[-1] == last,
-                "down_since_ts": s["timestamp"].iloc[0],
             })
     return pd.DataFrame(rows)

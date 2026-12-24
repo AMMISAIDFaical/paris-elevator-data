@@ -6,9 +6,8 @@ CSV_V2 = "\ufeffa;b\n1;2\n3;5\n"
 
 
 def _fake_download(content):
-    def fake(dest, dataset_id, *, delimiter, where):
+    def fake(dest, dataset_id):
         dest.write_text(content, encoding="utf-8")
-        return dest.stat().st_size
     return fake
 
 

@@ -8,7 +8,7 @@ def _raw(rows):
     df["snapshot_utc"] = pd.to_datetime(df["snapshot_utc"], utc=True)
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
     df["is_down"] = (df["statut"] == "En panne").astype(int)
-    for c in ["type_equipement", "adresse", "equipement", "coordonnees_geograhiques"]:
+    for c in ["type_equipement", "adresse"]:
         df[c] = "x"
     df["arrondissement"] = 1
     return df

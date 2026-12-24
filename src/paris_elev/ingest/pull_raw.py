@@ -43,9 +43,7 @@ def check_free_space(path: Path, min_free_mb: float) -> None:
             f"Only {free_mb:.0f} MB free on disk (< {min_free_mb:.0f} MB): pull aborted")
 
 
-def pull(dataset_id: str, raw_dir: Path, *, delimiter: str = ";", where: str | None = None,
-         prune: bool = True, policy: RetentionPolicy | None = None,
-         ) -> tuple[dict, bool]:
+def pull(dataset_id: str, raw_dir: Path, *, prune: bool = True) -> tuple[dict, bool]:
     """Download one snapshot into the versioned store. Returns (version_entry, created)."""
     check_free_space(raw_dir, config.MIN_FREE_DISK_MB)
     store = VersionedStore(raw_dir, dataset_id)
@@ -60,17 +58,15 @@ def pull(dataset_id: str, raw_dir: Path, *, delimiter: str = ";", where: str | N
     with tempfile.TemporaryDirectory(dir=raw_dir) as tmpdir:
         tmp_csv = Path(tmpdir) / "download.csv"
         log.info("Downloading %s", dataset_id)
-        opendata_paris.download_csv(tmp_csv, dataset_id, delimiter=delimiter, where=where)
+        opendata_paris.download_csv(tmp_csv, dataset_id)
         entry, created = store.add(tmp_csv, now, extra={
             "source_url": opendata_paris.dataset_url(dataset_id) + "/exports/csv",
-            "where": where,
-            "delimiter": delimiter,
             "source_modified": source_meta.get("modified"),
             "source_data_processed": source_meta.get("data_processed"),
         })
 
     if prune:
-        store.prune(policy or default_policy(), apply=True)
+        store.prune(default_policy(), apply=True)
     return entry, created
 
 
@@ -79,17 +75,13 @@ def main(argv: list[str] | None = None) -> None:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", default=config.DATASET_ID, help="Opendatasoft dataset id")
     parser.add_argument("--out", type=Path, default=config.RAW_DIR, help="raw data directory")
-    parser.add_argument("--delimiter", default=";", help="CSV delimiter (default ';')")
-    parser.add_argument("--where", default=None,
-                        help="optional ODSQL filter, e.g. \"arrondissement=3\"")
     parser.add_argument("--no-prune", action="store_true", help="skip the retention policy")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    entry, created = pull(args.dataset, args.out, delimiter=args.delimiter, where=args.where,
-                          prune=not args.no_prune)
+    entry, created = pull(args.dataset, args.out, prune=not args.no_prune)
     store = VersionedStore(args.out, args.dataset)
     print(f"{'new' if created else 'unchanged'} version {entry['version']}: "
           f"{store.path_of(entry)}")

@@ -7,10 +7,6 @@ __pycache__/
 .env
 
 # Raw data IS versioned in git (small gzipped files, committed by GitHub Actions).
-# Derived data is not: keep folder structure only.
-data/interim/*
-data/processed/*
-!data/**/.gitkeep
 data/raw/**/*.part
 data/raw/tmp*/
 
