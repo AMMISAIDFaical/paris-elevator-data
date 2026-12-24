@@ -30,3 +30,13 @@ RETENTION_KEEP_DAILY_DAYS = int(os.environ.get("PARIS_ELEV_KEEP_DAILY_DAYS", "36
 RETENTION_MAX_TOTAL_MB = float(os.environ.get("PARIS_ELEV_MAX_TOTAL_MB", "1024"))
 # Refuse to pull when the disk has less free space than this.
 MIN_FREE_DISK_MB = float(os.environ.get("PARIS_ELEV_MIN_FREE_DISK_MB", "500"))
+
+# --- MLflow ----------------------------------------------------------------------------
+# Local SQLite backend (tracking + model registry) and a local artifact folder.
+# Point PARIS_ELEV_MLFLOW_URI at a shared MLflow server later without code changes.
+MLFLOW_TRACKING_URI = os.environ.get(
+    "PARIS_ELEV_MLFLOW_URI", f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}")
+MLFLOW_ARTIFACT_DIR = Path(os.environ.get(
+    "PARIS_ELEV_MLFLOW_ARTIFACTS", PROJECT_ROOT / "mlartifacts"))
+MLFLOW_EXPERIMENT = "paris-elev"
+CHAMPION_ALIAS = "champion"

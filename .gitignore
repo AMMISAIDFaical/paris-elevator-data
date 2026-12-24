@@ -13,3 +13,8 @@ data/processed/*
 !data/**/.gitkeep
 data/raw/**/*.part
 data/raw/tmp*/
+
+# MLflow local tracking store, registry and artifacts (re-created by paris-elev-train)
+mlflow.db
+mlartifacts/
+mlruns/

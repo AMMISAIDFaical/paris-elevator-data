@@ -101,6 +101,47 @@ Run `git pull` first to get the latest hourly data, then open in VS Code with th
 Shared code: `src/paris_elev/timeseries.py` (panel, de-staling, events, outages) and
 `src/paris_elev/viz.py` (chart style).
 
+## Train models (MLflow)
+
+```bash
+git pull                    # latest hourly data
+uv run paris-elev-train     # train, compare, register (--task status|onset for one task)
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001   # http://localhost:5001
+```
+
+| Task | Question | Registered model | Best model chosen by |
+|---|---|---|---|
+| `status` | down in 6 hours? | `paris-elev-status-6h` | change accuracy, then balanced accuracy |
+| `onset` | will a working equipment fail within 12 hours? | `paris-elev-onset-12h` | PR-AUC, then ROC-AUC |
+
+- **Tracking**: one run per candidate (parameters, metrics, model, data version).
+- **Registry**: the best candidate becomes a new version with the `champion` alias. Simple
+  baselines compete too and win ties, so a learned model is served only if it scores higher.
+- Every training run promotes its own best model. Scores from different days are not compared,
+  because each run is tested on a different period.
+- `mlflow.db` and `mlartifacts/` are local and git-ignored. Set `PARIS_ELEV_MLFLOW_URI` to use a
+  shared MLflow server.
+
+## API (Flask)
+
+Needs at least one training run, since it serves the `champion` models from the registry.
+
+```bash
+uv run flask --app api.app run --port 8000
+curl "localhost:8000/predict/onset/latest"
+curl "localhost:8000/predict/status/latest?identifiant=11501_A"
+```
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | liveness |
+| `GET /models` | champion of each task: version, metrics, data version |
+| `GET /predict/<task>/latest` | every equipment scored on the latest local data, highest score first |
+| `POST /predict/<task>` | scores for your own rows: `{"instances": [{"is_down": 0, ...}]}` |
+
+A newly trained champion is picked up without a restart. `score` ranks equipment; it is not a
+calibrated probability. This is Flask's development server with no authentication: keep it local.
+
 ## Layout
 
 ```
@@ -110,8 +151,12 @@ src/paris_elev/
   ingest/pull_raw.py         CLI: pull a snapshot into the versioned store
   storage/versioned_store.py versioning, dedup, gzip, retention
   storage/cli.py             CLI: list / stats / path / prune
+  timeseries.py              equipment x hour panel, stale-record cleaning, outages
+  ml/                        tasks, features, split, models, metrics, training, registry
+api/                      Flask API: app.py (endpoints), service.py (models + data)
 scripts/pull_raw.sh       wrapper for cron
-data/{raw,interim,processed}/   not versioned
+data/raw/                 versioned raw data, committed hourly
+data/{interim,processed}/ derived data, git-ignored
 notebooks/                exploration (open in VS Code, select the .venv kernel)
 tests/
 ```
