@@ -88,6 +88,19 @@ Rough size: about 7 KB per version. With hourly changes, that is about 170 KB/da
 
 The data directory can be overridden with `PARIS_ELEV_DATA_DIR`.
 
+## Notebooks
+
+Run `git pull` first to get the latest hourly data, then open in VS Code with the `.venv` kernel.
+
+| Notebook | What it does |
+|---|---|
+| `01_explore_raw.ipynb` | one snapshot: columns, statuses, map |
+| `02_timeseries_eda.ipynb` | all versions as an equipment × hour panel: data quality (stale records), reporting cadence, outages, availability |
+| `03_baseline_models.ipynb` | baselines built on the EDA: status in 6 h (vs persistence), new failure within 12 h |
+
+Shared code: `src/paris_elev/timeseries.py` (panel, de-staling, events, outages) and
+`src/paris_elev/viz.py` (chart style).
+
 ## Layout
 
 ```
